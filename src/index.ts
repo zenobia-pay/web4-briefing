@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { getTodaysBriefing, BriefingItem } from './briefing'
 
 const app = new Hono()
 
@@ -306,6 +307,143 @@ ${tableRows}
   <span>Source: <a href="https://twitter.com/0xSigil" style="color:#2563eb;text-decoration:none">@0xSigil thread</a></span>
 </footer>
 
+</div>
+</body>
+</html>`
+
+  return c.html(html)
+})
+
+// Daily Briefing route
+app.get('/briefing', (c) => {
+  const briefing = getTodaysBriefing()
+  const categories = [...new Set(briefing.map(b => b.category))]
+  
+  const itemsHtml = categories.map(cat => {
+    const items = briefing.filter(b => b.category === cat)
+    return `
+      <div class="category-section">
+        <h2 class="category-header">${cat}</h2>
+        ${items.map(item => `
+          <div class="briefing-item ${item.sentiment || 'neutral'}">
+            <h3 class="headline">${item.link ? `<a href="${item.link}" target="_blank">${item.headline}</a>` : item.headline}</h3>
+            <p class="summary">${item.summary}</p>
+            ${item.source ? `<span class="source">${item.source}</span>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `
+  }).join('')
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web 4.0 Daily Briefing - Feb 24, 2026</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body {
+  background: #faf9f7;
+  color: #1a1a1a;
+  font-family: -apple-system, system-ui, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+.wrap {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+header {
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 2px solid #e5e3df;
+}
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.date {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 12px;
+}
+.nav {
+  margin-top: 16px;
+}
+.nav a {
+  color: #2563eb;
+  text-decoration: none;
+  font-size: 13px;
+}
+.nav a:hover { text-decoration: underline; }
+.category-section {
+  margin-bottom: 32px;
+}
+.category-header {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eee;
+}
+.briefing-item {
+  background: #fff;
+  border: 1px solid #e5e3df;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  border-left: 4px solid #ccc;
+}
+.briefing-item.bullish { border-left-color: #22c55e; }
+.briefing-item.bearish { border-left-color: #ef4444; }
+.briefing-item.neutral { border-left-color: #6b7280; }
+.headline {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.headline a {
+  color: #1a1a1a;
+  text-decoration: none;
+}
+.headline a:hover { color: #2563eb; }
+.summary {
+  font-size: 14px;
+  color: #444;
+  margin-bottom: 8px;
+}
+.source {
+  font-size: 12px;
+  color: #888;
+  font-family: 'SF Mono', monospace;
+}
+footer {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid #e5e3df;
+  font-size: 12px;
+  color: #888;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>📰 Web 4.0 Daily Briefing</h1>
+  <div class="date">Monday, February 24, 2026</div>
+  <div class="nav"><a href="/">← Back to Signals</a></div>
+</header>
+
+${itemsHtml}
+
+<footer>
+  Web 4.0 Signals &mdash; Daily intelligence on autonomous AI agents
+</footer>
 </div>
 </body>
 </html>`
